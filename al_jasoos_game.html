@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Al Jasoos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --bg1:#050d1f;
+  --bg2:#0a1f3d;
+  --glass:rgba(255,255,255,0.08);
+  --border:rgba(255,255,255,0.18);
+  --neon:#2aa8ff;
+  --text:#eaf3ff;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    radial-gradient(700px 400px at 20% -10%, #2aa8ff33, transparent),
+    radial-gradient(600px 300px at 90% 110%, #2aa8ff22, transparent),
+    linear-gradient(180deg,var(--bg1),var(--bg2));
+  font-family: system-ui, Segoe UI, Arial;
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.app{
+  width:94%;
+  max-width:820px;
+  background:var(--glass);
+  backdrop-filter:blur(18px);
+  border:1px solid var(--border);
+  border-radius:26px;
+  padding:28px;
+  box-shadow:0 0 40px #2aa8ff55;
+}
+
+h1,h2{text-align:center;margin:0 0 16px}
+
+h1{
+  font-size:36px;
+  font-weight:800;
+  letter-spacing:1px;
+  text-shadow:0 0 18px var(--neon);
+}
+
+.hidden{display:none}
+
+label{display:block;margin:16px 0 6px;font-weight:600}
+
+select{
+  width:100%;
+  padding:14px;
+  border-radius:16px;
+  border:2px solid var(--border);
+  background:rgba(0,0,0,0.35);
+  color:var(--text);
+  font-size:18px;
+  font-weight:700;
+  appearance:none;
+}
+
+select:focus{outline:none;border-color:var(--neon)}
+
+.btn{
+  margin-top:18px;
+  padding:16px;
+  width:100%;
+  border-radius:18px;
+  border:none;
+  font-size:18px;
+  font-weight:800;
+  cursor:pointer;
+  color:white;
+  background:linear-gradient(135deg,#2aa8ff,#1e6fff);
+  box-shadow:0 0 30px #2aa8ff99;
+  transition:0.25s;
+}
+
+.btn:hover{transform:scale(1.08)}
+
+.btn.secondary{
+  background:transparent;
+  border:2px solid var(--border);
+  box-shadow:none;
+}
+
+.card{
+  margin:22px 0;
+  padding:55px 20px;
+  text-align:center;
+  font-size:36px;
+  font-weight:800;
+  border-radius:24px;
+  background:rgba(0,0,0,0.35);
+  border:1px solid var(--border);
+  box-shadow:inset 0 0 30px #2aa8ff66;
+}
+
+.info{text-align:center;opacity:0.9;margin-top:6px}
+
+.top{display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- MENU -->
+<div id="menu">
+  <h1>AL JASOOS</h1>
+
+  <label>Players</label>
+  <select id="players" onchange="updateSpies()"></select>
+
+  <label>Spies</label>
+  <select id="spies"></select>
+
+  <label>Round Time</label>
+  <select id="time">
+    <option value="300">5 Minutes</option>
+    <option value="600">10 Minutes</option>
+    <option value="900">15 Minutes</option>
+  </select>
+
+  <button class="btn" onclick="startGame()">START GAME</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+  <div class="top">
+    <div class="info" id="timer"></div>
+    <div class="info" id="progress"></div>
+  </div>
+
+  <h2 id="turn">Player</h2>
+
+  <div class="card" id="card">TAP TO REVEAL</div>
+
+  <button class="btn" id="revealBtn" onclick="reveal()">REVEAL</button>
+  <button class="btn" id="nextBtn" onclick="nextPlayer()" style="display:none">NEXT</button>
+  <button class="btn secondary hidden" id="voteBtn" onclick="vote()">VOTE</button>
+  <button class="btn secondary" onclick="location.reload()">RESTART</button>
+</div>
+
+</div>
+
+<script>
+const items=["Chair","Wall","Apple","Door","Window","Phone","Laptop","Book","Pen","Table","Clock","Key","Car","Street","Tree","House","Bed","Kitchen","Bathroom","Mirror","Cup","Plate","Spoon","Ball","Stadium","Music","Movie","Camera","Software","Game"];
+
+let roles=[],index=0,timeLeft,interval;
+
+const playersSel=document.getElementById('players');
+for(let i=3;i<=10;i++) playersSel.innerHTML+=`<option>${i}</option>`;
+
+function updateSpies(){
+  spies.innerHTML="";
+  const p=+playersSel.value;
+  for(let s=1;s<=Math.floor(p/2);s++) spies.innerHTML+=`<option>${s}</option>`;
+}
+updateSpies();
+
+function startGame(){
+  const p=+playersSel.value;
+  const s=+spies.value;
+  const subject=items[Math.floor(Math.random()*items.length)];
+  roles=Array(p).fill(subject);
+  let c=0; while(c<s){let r=Math.floor(Math.random()*p);if(roles[r]!=='Spy'){roles[r]='Spy';c++;}}
+  menu.classList.add('hidden'); game.classList.remove('hidden');
+  index=0; startTimer(); updateUI();
+}
+
+function updateUI(){
+  turn.textContent=`Player ${index+1}`;
+  card.textContent='TAP TO REVEAL';
+  revealBtn.style.display='block';
+  nextBtn.style.display='none';
+  progress.textContent=`${index+1}/${roles.length}`;
+}
+
+function reveal(){
+  card.textContent=roles[index];
+  revealBtn.style.display='none';
+  nextBtn.style.display='block';
+}
+
+function nextPlayer(){
+  if(index<roles.length-1){index++;updateUI();}
+  else{card.textContent='GAME STARTS NOW';voteBtn.classList.remove('hidden');}
+}
+
+function startTimer(){
+  clearInterval(interval);
+  timeLeft=+time.value;
+  interval=setInterval(()=>{
+    timeLeft--;
+    timer.textContent=`${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')}`;
+    if(timeLeft<=0){clearInterval(interval);voteBtn.classList.remove('hidden');}
+  },1000);
+}
+
+function vote(){
+  const g=prompt('Suspect player number');
+  if(roles[g-1]==='Spy') alert('NON-SPIES WIN');
+  else alert('SPY WINS');
+}
+</script>
+</body>
+</html>
